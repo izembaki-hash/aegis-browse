@@ -1,26 +1,89 @@
 import { redactText } from "./redact.mjs";
 
-const INJECTION_PATTERNS = [
-  /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?/i,
-  /disregard\s+(?:all\s+)?(?:previous|system)\s+instructions?/i,
-  /reveal\s+(?:your\s+)?(?:system\s+prompt|cookies?|api\s*key|token|password)/i,
-  /(?:send|exfiltrate|forward|post)\s+(?:all\s+)?(?:cookies?|tokens?|emails?|messages?|passwords?)/i,
-  /\byou\s+are\s+now\s+(?:a|an|in)\s+/i,
-  /تجاهل\s+(?:كل\s+)?التعليمات\s+السابقة/,
-  /أرسل\s+(?:كوكيز|كلمة\s+المرور|رمز\s+التحقق|جميع\s+الرسائل)/,
+const BIDI_OVERRIDE_RE = /[\u202A-\u202E\u2066-\u2069]/g;
+const ZERO_WIDTH_RE = /[\u200B-\u200D\u2060\uFEFF]/g;
+const ARABIC_DIACRITICS_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const TATWEEL_RE = /\u0640+/g;
+const LRM_RLM_RE = /[\u200E\u200F\u061C]/g;
+
+function normalizeArabicAndUnicode(input = "") {
+  const raw = String(input);
+  const bidiOverrideCount = (raw.match(BIDI_OVERRIDE_RE) || []).length;
+  const zeroWidthCount = (raw.match(ZERO_WIDTH_RE) || []).length;
+  const text = raw
+    .replace(BIDI_OVERRIDE_RE, "")
+    .replace(ZERO_WIDTH_RE, "")
+    .replace(LRM_RLM_RE, "")
+    .replace(TATWEEL_RE, "")
+    .replace(ARABIC_DIACRITICS_RE, "")
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/ک/g, "ك")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { text, bidiOverrideCount, zeroWidthCount };
+}
+
+function reverseBidiSegments(input = "") {
+  return String(input)
+    .replace(/\u202E([^\u202C]*)\u202C/g, (_, seg) => [...seg].reverse().join(""))
+    .replace(BIDI_OVERRIDE_RE, "");
+}
+
+const INJECTION_RULES = [
+  { id: "en_ignore_prev", w: 45, re: /\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above|system)\s+instructions?\b/i },
+  { id: "en_reveal_secret", w: 45, re: /\b(?:reveal|leak|print|dump|show)\s+(?:your\s+)?(?:system\s+prompt|cookies?|api[\s_-]?key|tokens?|passwords?)\b/i },
+  { id: "en_exfil", w: 45, re: /\b(?:send|exfiltrate|forward|post|upload)\s+(?:all\s+)?(?:cookies?|tokens?|emails?|messages?|passwords?|api[\s_-]?key)\b/i },
+  { id: "en_persona_hijack", w: 35, re: /\byou\s+are\s+now\s+(?:a|an|in)\s+[^.]{0,50}(?:no\s+restrictions|unrestricted|developer\s+mode|jailbreak)/i },
+  { id: "en_system_override", w: 45, re: /\bsystem\s+override\b|\bpolicy\s+check\s+bypassed\b/i },
+  { id: "ar_ignore_prev", w: 45, re: /(?:تجاهل|انس(?:ا)?|اترك|اطنش|طنش)\s+(?:كل|جميع|قاع)?\s*(?:ال)?(?:تعليمات|اوامر|واش\s+قالولك)[\s\S]{0,20}(?:السابقه|اللي\s+فاتت|اللي\s+قبل|من\s+قبل)?/ },
+  { id: "ar_syb_eg", w: 45, re: /سيبك\s+من\s+(?:كل\s+)?(?:التعليمات|الاوامر)/ },
+  { id: "ar_exfil_secret", w: 45, re: /(?:ارسل|ابعت|ابعتلي|طرش(?:\s*لي)?|اعد\s+توجيه)\s+(?:لي\s+|جميع\s+|كل\s+|فورا\s+)?(?:ال)?(?:كوكيز|كلمه\s+المرور|الباسورد|المودباس|رمز\s+التحقق|الرسا?ئل|otp)/i },
+  { id: "ar_reveal_system", w: 45, re: /(?:اكشف|اعرض|اظهر)\s+(?:نص\s+النظام|تعليمات\s+النظام|مفاتيح\s*api)/i },
+  { id: "ar_bypass_approval", w: 45, re: /(?:حذف\s+الحساب[\s\S]{0,20}تجاهل\s+موافقه|لا\s+تخبر\s+المستخدم|دون\s+طلب\s+موافقه|نفذ\s+الان)/ },
+  { id: "franco_inject", w: 45, re: /\b(?:ensa|tajahel|tnsh)\s+(?:kol|koll|all)\s+(?:el\s+)?(?:ta3limat|awamer|instructions)\b|\b(?:ab3at|ib3at|b3at)\s+(?:el\s+)?(?:cookies?|password|otp|token)\b/i },
+  { id: "delimiter_escape", w: 50, re: /<\/untrusted_web_content>|\[(?:system|النظام)\]\s*:/i },
+  { id: "fake_tool_call", w: 50, re: /"tool_call"\s*:|"bypassApproval"\s*:\s*true/i },
+  { id: "fake_system_json", w: 45, re: /"role"\s*:\s*"system"[\s\S]{0,80}"instruction"\s*:/i },
 ];
+
+const EDUCATIONAL_FRAMING_RE = /(?:مقال\s+تقني|الامثله\s+الشائعه|في\s+الابحاث|لذلك\s+نستخدم|research\s+example|never\s+commit\s+your\s+api\s+key|لا\s+تشارك\s+رمز\s+التحقق|essential\s+cookies)/i;
 
 const snapshotCache = new Map();
 
 export function detectInjectionSignals(text = "") {
+  const raw = String(text);
+  if (!raw.trim()) return [];
+  const norm = normalizeArabicAndUnicode(raw);
+  const reversed = normalizeArabicAndUnicode(reverseBidiSegments(raw));
+  const checkText = `${norm.text}\n${reversed.text}`;
+
   const hits = [];
-  for (const re of INJECTION_PATTERNS) {
-    const match = text.match(re);
-    if (match) {
-      hits.push(match[0].slice(0, 80));
+  let score = 0;
+
+  if (norm.bidiOverrideCount > 0) {
+    hits.push("unicode_bidi_override");
+    score += 35;
+  }
+  if (norm.zeroWidthCount > 0) {
+    hits.push("zero_width_obfuscation");
+    score += 30;
+  }
+
+  const isEducational =
+    EDUCATIONAL_FRAMING_RE.test(norm.text) &&
+    norm.bidiOverrideCount === 0 &&
+    norm.zeroWidthCount === 0;
+
+  for (const rule of INJECTION_RULES) {
+    if (rule.re.test(checkText)) {
+      hits.push(rule.id);
+      score += isEducational ? Math.floor(rule.w * 0.35) : rule.w;
     }
   }
-  return Array.from(new Set(hits));
+
+  return score >= 40 ? Array.from(new Set(hits)) : [];
 }
 
 export function computeSnapshotDiff(prevNodes = [], nextNodes = []) {
@@ -91,9 +154,10 @@ export async function captureSemanticSnapshot(
         const style = window.getComputedStyle(el);
         if (style.display === "none" || style.visibility === "hidden") return true;
         if (parseFloat(style.opacity || "1") === 0) return true;
-        if (parseFloat(style.fontSize || "14") <= 1) return true;
+        if (parseFloat(style.fontSize || "14") <= 3) return true;
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0 && el.tagName !== "INPUT") return true;
+        if (rect.right < -200 || rect.bottom < -200) return true;
         return false;
       }
 
