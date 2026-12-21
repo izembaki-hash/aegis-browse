@@ -1,0 +1,43 @@
+{
+  "cdpUrl": "http://127.0.0.1:9222",
+  "debugPort": 9222,
+  "profileDir": "browser-profile",
+  "sites": {
+    "gmail": {
+      "label": "Gmail",
+      "url": "https://mail.google.com/mail/u/0/#inbox",
+      "matchHosts": ["mail.google.com"],
+      "openOnStart": true
+    },
+    "whatsapp": {
+      "label": "WhatsApp Web",
+      "url": "https://web.whatsapp.com/",
+      "matchHosts": ["web.whatsapp.com"],
+      "openOnStart": true
+    },
+    "facebook": {
+      "label": "Facebook",
+      "url": "https://www.facebook.com/",
+      "matchHosts": ["www.facebook.com", "facebook.com"],
+      "openOnStart": true
+    },
+    "meta": {
+      "label": "Meta Business Suite",
+      "url": "https://business.facebook.com/latest/home",
+      "matchHosts": ["business.facebook.com"],
+      "openOnStart": true
+    },
+    "youtube": {
+      "label": "YouTube",
+      "url": "https://www.youtube.com/",
+      "matchHosts": ["www.youtube.com", "youtube.com"],
+      "openOnStart": false
+    },
+    "youtube_studio": {
+      "label": "YouTube Studio",
+      "url": "https://studio.youtube.com/",
+      "matchHosts": ["studio.youtube.com"],
+      "openOnStart": true
+    }
+  }
+}

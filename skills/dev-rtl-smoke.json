@@ -1,0 +1,13 @@
+{
+  "id": "dev-rtl-smoke",
+  "name": "Dev RTL Smoke Check",
+  "description": "فحص سريع لأي رابط محلي/تجريبي: يفتح الصفحة، يستخرج العنوان الرئيسي، يأخذ لقطة دلالية مضادة للحقن، ويلتقط صورة.",
+  "plane": "dev",
+  "variables": ["url"],
+  "steps": [
+    { "op": "goto", "url": "{{url}}", "waitUntil": "domcontentloaded" },
+    { "op": "extract", "selector": "h1", "anchors": { "role": "heading", "name": "" }, "as": "heading" },
+    { "op": "snapshot", "as": "overview" },
+    { "op": "screenshot", "as": "capture" }
+  ]
+}

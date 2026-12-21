@@ -1,0 +1,63 @@
+{
+  "name": "aegis-browse",
+  "version": "1.0.0",
+  "description": "Local-first AI browser runtime with an out-of-LLM Capability Broker, anti-injection semantic snapshots, Zero-LLM self-healing replay, Arabic/RTL Bug Pack Dev Lab, and pixel Visual Diff.",
+  "main": "src/hub.mjs",
+  "bin": {
+    "aegis-browse": "src/cli.mjs",
+    "aegis-browse-mcp": "src/mcp-server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src/",
+    "config/",
+    "skills/",
+    "scripts/",
+    "Start-Browser.bat",
+    "Start-Dev-Browser.bat",
+    "Start-Dashboard.bat",
+    "README.md",
+    "README.ar.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "scripts": {
+    "init": "node src/cli.mjs init",
+    "start-browser": "node src/cli.mjs start ops",
+    "start-dev": "node src/cli.mjs start dev",
+    "dashboard": "node src/dashboard.mjs 9330",
+    "status": "node src/cli.mjs status",
+    "summary": "node src/cli.mjs summary",
+    "audit": "node src/cli.mjs audit",
+    "test": "node tests/verify-all.mjs && node tests/verify-phase3.mjs && node tests/verify-phase4.mjs",
+    "mcp": "node src/mcp-server.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "ai-browser",
+    "playwright",
+    "security",
+    "qa",
+    "rtl",
+    "visual-diff"
+  ],
+  "author": "",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/izembaki-hash/aegis-browse.git"
+  },
+  "homepage": "https://github.com/izembaki-hash/aegis-browse#readme",
+  "bugs": {
+    "url": "https://github.com/izembaki-hash/aegis-browse/issues"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "playwright-core": "^1.66.1",
+    "zod": "^4.6.7"
+  }
+}

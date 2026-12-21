@@ -1,0 +1,12 @@
+{
+  "id": "ops-gmail-inbox-snapshot",
+  "name": "Gmail Inbox Safe Snapshot",
+  "description": "قراءة آمنة لصندوق الوارد في جيميل عبر لقطة دلالية (بدون إرسال أو تعديل أو حذف) — قابلة لإعادة التشغيل بـ 0 توكن.",
+  "plane": "ops",
+  "variables": [],
+  "steps": [
+    { "op": "goto", "url": "https://mail.google.com/mail/u/0/#inbox", "waitUntil": "domcontentloaded" },
+    { "op": "wait", "ms": 1500 },
+    { "op": "snapshot", "as": "inbox" }
+  ]
+}

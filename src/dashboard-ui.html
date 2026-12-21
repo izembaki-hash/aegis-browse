@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AegisBrowse</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Cpath d='M16 6l8 3.5v6.5c0 4.6-3.1 8.6-8 10-4.9-1.4-8-5.4-8-10V9.5L16 6z' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --surface-subtle: #f4f4f5;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --muted: #52525b;
+      --subtle: #71717a;
+      --primary: #18181b;
+      --primary-ink: #ffffff;
+      --ok-bg: #f0fdf4;
+      --ok-ink: #166534;
+      --ok-bd: #bbf7d0;
+      --warn-bg: #fffbeb;
+      --warn-ink: #92400e;
+      --warn-bd: #fde68a;
+      --err-bg: #fef2f2;
+      --err-ink: #991b1b;
+      --err-bd: #fecaca;
+      --info-bg: #f4f4f5;
+      --info-ink: #3f3f46;
+      --info-bd: #e4e4e7;
+      --radius: 8px;
+      --font: "IBM Plex Sans Arabic", "Segoe UI", -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-subtle: #18181b;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --subtle: #71717a;
+      --primary: #f4f4f5;
+      --primary-ink: #09090b;
+      --ok-bg: #052e16;
+      --ok-ink: #86efac;
+      --ok-bd: #14532d;
+      --warn-bg: #451a03;
+      --warn-ink: #fcd34d;
+      --warn-bd: #78350f;
+      --err-bg: #450a0a;
+      --err-ink: #fca5a5;
+      --err-bd: #7f1d1d;
+      --info-bg: #18181b;
+      --info-ink: #d4d4d8;
+      --info-bd: #27272a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      overflow-x: hidden;
+    }
+    body { min-height: 100vh; }
+
+    .shell { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .mark {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: var(--primary); color: var(--primary-ink);
+      display: grid; place-items: center; flex: 0 0 auto;
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 12px; color: var(--subtle); margin-inline-start: 6px; }
+
+    .topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--subtle); display: inline-block; }
+    .status-dot.on { background: #16a34a; }
+    .status-dot.off { background: #d97706; }
+
+    .plane-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; font-size: 12px; font-weight: 500;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+    .mono { font-family: var(--mono); font-size: 12px; unicode-bidi: isolate; }
+
+    /* Underline Navigation */
+    nav.tabs {
+      display: flex; flex-wrap: wrap; gap: 2px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      appearance: none; background: transparent; color: var(--muted);
+      border: 0; border-bottom: 2px solid transparent;
+      padding: 11px 14px 10px; margin-bottom: -1px;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; min-height: 40px; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--text); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards & Grids */
+    .surface {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+    }
+    .metrics {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .metric { padding: 14px 16px; }
+    .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .metric-value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+    .section-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 700;
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+    .site-card { padding: 14px 16px; }
+    .site-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .site-title { font-size: 14px; font-weight: 600; }
+    .site-meta { font-size: 12px; color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; line-height: 1.5;
+      border: 1px solid var(--info-bd); background: var(--info-bg); color: var(--info-ink);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-bd); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-bd); }
+    .badge.err { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-bd); }
+
+    /* Forms & Buttons */
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 180px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+    input, select {
+      width: 100%; min-height: 40px; padding: 8px 10px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 6px;
+      font-family: inherit; font-size: 13px;
+    }
+    input:focus, select:focus { outline: 2px solid var(--text); outline-offset: -1px; }
+
+    .btn {
+      min-height: 40px; padding: 0 14px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn:hover { background: var(--surface-subtle); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .btn.primary:hover { opacity: 0.9; }
+    .btn.sm { min-height: 40px; min-width: 40px; padding: 0 12px; font-size: 12px; }
+
+    .note {
+      margin-top: 12px; padding: 12px; border-radius: 6px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      font-size: 13px; overflow-wrap: anywhere;
+    }
+    .token-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px;
+    }
+    .token-code {
+      flex: 1 1 200px; padding: 7px 10px; border-radius: 6px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      font-family: var(--mono); font-size: 12px; direction: ltr; text-align: left;
+      overflow-x: auto;
+    }
+
+    pre.code {
+      margin: 10px 0 0; padding: 12px; border-radius: 6px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 12px;
+      direction: ltr; text-align: left; overflow-x: auto; max-height: 300px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
+    th { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+
+    /* Filters & Lists */
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      min-height: 36px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+
+    .pack-item {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px;
+      margin-bottom: 8px; cursor: pointer; background: var(--surface); width: 100%;
+      text-align: start; font-family: inherit; color: inherit; display: block;
+    }
+    .pack-item:hover { background: var(--surface-subtle); }
+
+    .shots-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .shot { border: 1px solid var(--border); border-radius: 6px; padding: 6px; background: var(--surface-subtle); }
+    .shot img { width: 100%; height: auto; display: block; border-radius: 4px; border: 1px solid var(--border); }
+    .shot .cap { font-size: 11px; color: var(--muted); text-align: center; margin-top: 5px; }
+
+    .empty { padding: 24px 12px; text-align: center; color: var(--subtle); font-size: 13px; }
+    .blocked-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+
+    footer {
+      margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--subtle);
+    }
+
+    @media (max-width: 860px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .shots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 540px) {
+      .shell { padding: 0 12px 36px; }
+      .grid-3, .shots-grid { grid-template-columns: 1fr; }
+      .brand-sub { display: none; }
+      nav.tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      nav.tabs::-webkit-scrollbar { display: none; }
+      .tab-btn { padding: 10px 7px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+            <path d="M12 3l7 3v5.5c0 4.2-2.7 7.8-7 9.5-4.3-1.7-7-5.3-7-9.5V6l7-3z" />
+          </svg>
+        </div>
+        <span class="brand-name">AegisBrowse</span>
+        <span class="brand-sub" data-i18n="brandSub">محلي فقط</span>
+      </div>
+      <div class="topbar-right">
+        <span class="plane-tag" id="ops-pill"><span class="status-dot off"></span><span class="ltr">Ops :9222</span></span>
+        <span class="plane-tag" id="dev-pill"><span class="status-dot off"></span><span class="ltr">Dev :9223</span></span>
+        <button class="btn sm" id="lang-toggle" type="button">EN</button>
+        <button class="btn sm" id="theme-toggle" type="button">Dark</button>
+        <button class="btn sm" id="refresh-all" type="button" data-i18n="refresh">تحديث</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview" type="button" data-i18n="tabOverview">نظرة عامة</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="policy" type="button" data-i18n="tabPolicy">الصلاحيات</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="devlab" type="button" data-i18n="tabDevLab">مختبر الفحص</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="skills" type="button" data-i18n="tabSkills">المهارات</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="audit" type="button" data-i18n="tabAudit">السجل</button>
+    </nav>
+
+    <!-- Overview -->
+    <section id="panel-overview" class="panel active" role="tabpanel">
+      <div class="metrics">
+        <div class="surface metric"><div class="metric-label" data-i18n="kpiOps">حالة Ops</div><div class="metric-value" id="kpi-ops">—</div></div>
+        <div class="surface metric"><div class="metric-label" data-i18n="kpiSkills">المهارات</div><div class="metric-value" id="kpi-skills">0</div></div>
+        <div class="surface metric"><div class="metric-label" data-i18n="kpiBugs">تقارير الفحص</div><div class="metric-value" id="kpi-bugs">0</div></div>
+        <div class="surface metric"><div class="metric-label" data-i18n="kpiAudit">أحداث السجل</div><div class="metric-value" id="kpi-audit">0</div></div>
+      </div>
+
+      <h2 class="section-head" data-i18n="sitesHeading">المواقع المهيّأة</h2>
+      <div class="grid-3" id="sites-grid">
+        <div class="surface empty" data-i18n="loading">جاري التحميل...</div>
+      </div>
+    </section>
+
+    <!-- Policy & Approvals -->
+    <section id="panel-policy" class="panel" role="tabpanel">
+      <div class="grid-2">
+        <div class="surface">
+          <h2 class="section-head" data-i18n="checkPolicyTitle">اختبار صلاحية</h2>
+          <div class="row">
+            <div class="field">
+              <label for="pol-target" data-i18n="lblTarget">الموقع أو الرابط</label>
+              <input id="pol-target" type="text" value="web.whatsapp.com" class="mono" />
+            </div>
+            <div class="field" style="flex:0 1 170px;">
+              <label for="pol-action" data-i18n="lblAction">الإجراء</label>
+              <select id="pol-action">
+                <option value="read">read</option>
+                <option value="snapshot">snapshot</option>
+                <option value="fill_draft">fill_draft</option>
+                <option value="commit_action" selected>commit_action</option>
+                <option value="navigate_external">navigate_external</option>
+                <option value="upload_files">upload_files</option>
+                <option value="delete_or_security">delete_or_security</option>
+                <option value="dev_audit">dev_audit</option>
+              </select>
+            </div>
+            <div class="field" style="flex:0 1 100px;">
+              <label for="pol-plane" data-i18n="lblPlane">المستوى</label>
+              <select id="pol-plane">
+                <option value="ops" selected>ops</option>
+                <option value="dev">dev</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn primary" id="btn-check-policy" type="button" data-i18n="btnCheck">فحص</button>
+          </div>
+          <div id="policy-check-result" class="note" style="display:none;"></div>
+        </div>
+
+        <div class="surface">
+          <h2 class="section-head" data-i18n="approveTitle">إصدار رمز موافقة (5 دقائق / لمرة واحدة)</h2>
+          <div class="row">
+            <div class="field">
+              <label for="apr-target" data-i18n="lblTarget">الموقع أو الرابط</label>
+              <input id="apr-target" type="text" value="https://web.whatsapp.com/" class="mono" />
+            </div>
+            <div class="field" style="flex:0 1 170px;">
+              <label for="apr-action" data-i18n="lblAction">الإجراء</label>
+              <select id="apr-action">
+                <option value="commit_action" selected>commit_action</option>
+                <option value="navigate_external">navigate_external</option>
+                <option value="upload_files">upload_files</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <div class="field">
+              <label for="apr-selector" data-i18n="lblSelector">محدد العنصر (اختياري)</label>
+              <input id="apr-selector" type="text" placeholder="#send-btn" class="mono" />
+            </div>
+            <button class="btn primary" id="btn-issue-approval" type="button" data-i18n="btnIssue">إصدار الرمز</button>
+          </div>
+          <div id="approval-result" class="note" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="surface" style="margin-top:14px;">
+        <h2 class="section-head" data-i18n="rulesTitle">النطاقات المحظورة وقواعد المواقع</h2>
+        <div id="blocked-origins" class="blocked-wrap"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>pattern</th><th>plane</th><th>read</th><th>fill_draft</th><th>commit_action</th><th>delete_or_security</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dev Lab -->
+    <section id="panel-devlab" class="panel" role="tabpanel">
+      <div class="surface" style="margin-bottom:14px;">
+        <h2 class="section-head" data-i18n="bugPackRunTitle">فحص رابط في بيئة معزولة (Bug Pack)</h2>
+        <div class="row">
+          <div class="field">
+            <label for="bp-url" data-i18n="lblUrl">الرابط</label>
+            <input id="bp-url" type="url" placeholder="http://localhost:3000" class="mono" />
+          </div>
+          <button class="btn primary" id="btn-run-bugpack" type="button" data-i18n="btnRunAudit">تشغيل الفحص</button>
+        </div>
+        <div id="bugpack-run-status" class="note" style="display:none;"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="surface">
+          <h2 class="section-head" data-i18n="savedPacksTitle">التقارير المحفوظة</h2>
+          <div id="bugpacks-list" class="empty" data-i18n="noPacks">لا توجد تقارير بعد.</div>
+        </div>
+        <div class="surface">
+          <h2 class="section-head" data-i18n="packDetailTitle">تفاصيل التقرير</h2>
+          <div id="bugpack-detail" class="empty" data-i18n="selectPack">اختر تقريراً لعرض المشاكل ولقطات الشاشة.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section id="panel-skills" class="panel" role="tabpanel">
+      <div class="grid-2" id="skills-grid">
+        <div class="surface empty" data-i18n="loading">جاري التحميل...</div>
+      </div>
+      <div id="skill-run-box" class="surface" style="margin-top:14px;display:none;">
+        <h2 class="section-head" data-i18n="skillOutTitle">نتيجة التشغيل</h2>
+        <div id="skill-run-output"></div>
+      </div>
+    </section>
+
+    <!-- Audit -->
+    <section id="panel-audit" class="panel" role="tabpanel">
+      <div class="surface">
+        <div class="section-head">
+          <span data-i18n="auditTitle">سجل التدقيق المنقّى</span>
+          <button class="btn sm" id="btn-refresh-audit" type="button" data-i18n="refresh">تحديث</button>
+        </div>
+        <div class="filters" id="audit-filters">
+          <button class="chip active" data-filter="all" type="button" data-i18n="filterAll">الكل</button>
+          <button class="chip" data-filter="allowed" type="button">allowed</button>
+          <button class="chip" data-filter="blocked" type="button">blocked</button>
+          <button class="chip" data-filter="denied" type="button">denied</button>
+          <button class="chip" data-filter="approval" type="button">approval</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thTime">الوقت</th>
+                <th>plane</th>
+                <th data-i18n="thHost">الموقع</th>
+                <th data-i18n="thAction">الإجراء</th>
+                <th data-i18n="thDecision">القرار</th>
+                <th data-i18n="thTarget">الهدف</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>AegisBrowse · <span class="ltr">127.0.0.1</span></span>
+      <span data-i18n="footerNote">لا تُغادر الجلسات جهازك · CSRF وHost مقفلة محلياً</span>
+    </footer>
+  </div>
+
+  <script>
+    const CSRF_TOKEN = "__CSRF_TOKEN__";
+    const I18N = {
+      ar: {
+        brandSub: "محلي فقط",
+        refresh: "تحديث",
+        tabOverview: "نظرة عامة",
+        tabPolicy: "الصلاحيات",
+        tabDevLab: "مختبر الفحص",
+        tabSkills: "المهارات",
+        tabAudit: "السجل",
+        kpiOps: "حالة Ops",
+        kpiSkills: "المهارات",
+        kpiBugs: "تقارير الفحص",
+        kpiAudit: "أحداث السجل",
+        sitesHeading: "المواقع المهيّأة",
+        loading: "جاري التحميل...",
+        checkPolicyTitle: "اختبار صلاحية",
+        lblTarget: "الموقع أو الرابط",
+        lblAction: "الإجراء",
+        lblPlane: "المستوى",
+        lblSelector: "محدد العنصر (اختياري)",
+        lblUrl: "الرابط",
+        btnCheck: "فحص",
+        approveTitle: "إصدار رمز موافقة (5 دقائق / لمرة واحدة)",
+        btnIssue: "إصدار الرمز",
+        rulesTitle: "النطاقات المحظورة وقواعد المواقع",
+        bugPackRunTitle: "فحص رابط في بيئة معزولة (Bug Pack)",
+        btnRunAudit: "تشغيل الفحص",
+        savedPacksTitle: "التقارير المحفوظة",
+        noPacks: "لا توجد تقارير بعد.",
+        packDetailTitle: "تفاصيل التقرير",
+        selectPack: "اختر تقريراً لعرض المشاكل ولقطات الشاشة.",
+        skillOutTitle: "نتيجة التشغيل",
+        auditTitle: "سجل التدقيق المنقّى",
+        filterAll: "الكل",
+        thTime: "الوقت",
+        thHost: "الموقع",
+        thAction: "الإجراء",
+        thDecision: "القرار",
+        thTarget: "الهدف",
+        footerNote: "الجلسات محلية بالكامل · محمية عبر CSRF و Host",
+        up: "متصل",
+        down: "متوقف",
+        closed: "مغلق",
+        ready: "جاهز",
+        needsLogin: "يحتاج دخول",
+        handoff: "تدخل بشري",
+        notOpen: "غير مفتوح",
+        openTab: "تبويب مفتوح",
+        runSkill: "تشغيل (0 توكن)",
+        running: "جاري التنفيذ...",
+        copy: "نسخ",
+        copied: "تم النسخ",
+        noAudit: "لا توجد سجلات مطابقة.",
+        noSkills: "لا توجد مهارات محفوظة.",
+        steps: "خطوات",
+        issues: "مشكلة",
+        issuedMsg: "رمز موافقة أحادي الاستخدام (صالح لمدة 5 دقائق):",
+      },
+      en: {
+        brandSub: "localhost only",
+        refresh: "Refresh",
+        tabOverview: "Overview",
+        tabPolicy: "Policies",
+        tabDevLab: "Dev Lab",
+        tabSkills: "Skills",
+        tabAudit: "Audit",
+        kpiOps: "Ops Plane",
+        kpiSkills: "Skills",
+        kpiBugs: "Bug Packs",
+        kpiAudit: "Audit Events",
+        sitesHeading: "Configured Sites",
+        loading: "Loading...",
+        checkPolicyTitle: "Evaluate Policy",
+        lblTarget: "Site or URL",
+        lblAction: "Action",
+        lblPlane: "Plane",
+        lblSelector: "Target selector (optional)",
+        lblUrl: "URL",
+        btnCheck: "Check",
+        approveTitle: "Issue Approval Token (5 min / single-use)",
+        btnIssue: "Issue Token",
+        rulesTitle: "Blocked Origins & Site Rules",
+        bugPackRunTitle: "Run Bug Pack Audit (Isolated Sandbox)",
+        btnRunAudit: "Run Audit",
+        savedPacksTitle: "Saved Reports",
+        noPacks: "No reports yet.",
+        packDetailTitle: "Report Detail",
+        selectPack: "Select a report to inspect issues and screenshots.",
+        skillOutTitle: "Run Output",
+        auditTitle: "Redacted Audit Log",
+        filterAll: "All",
+        thTime: "Time",
+        thHost: "Host",
+        thAction: "Action",
+        thDecision: "Decision",
+        thTarget: "Target",
+        footerNote: "Sessions stay local · CSRF & Host locked to loopback",
+        up: "Online",
+        down: "Offline",
+        closed: "Closed",
+        ready: "Ready",
+        needsLogin: "Login needed",
+        handoff: "Handoff",
+        notOpen: "Not open",
+        openTab: "Open tab",
+        runSkill: "Run (0 LLM)",
+        running: "Running...",
+        copy: "Copy",
+        copied: "Copied",
+        noAudit: "No matching entries.",
+        noSkills: "No saved skills.",
+        steps: "steps",
+        issues: "issues",
+        issuedMsg: "Single-use approval token (expires in 5 minutes):",
+      },
+    };
+
+    let lang = localStorage.getItem("aegis_lang") === "en" ? "en" : "ar";
+    let theme = localStorage.getItem("aegis_theme") === "dark" ? "dark" : "light";
+    let allAudit = [];
+    let currentAuditFilter = "all";
+
+    function t(key) {
+      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    }
+
+    function applyLocaleAndTheme() {
+      const html = document.documentElement;
+      html.setAttribute("lang", lang);
+      html.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+      html.setAttribute("data-theme", theme);
+      document.getElementById("lang-toggle").textContent = lang === "ar" ? "EN" : "AR";
+      document.getElementById("theme-toggle").textContent = theme === "light" ? "Dark" : "Light";
+      document.querySelectorAll("[data-i18n]").forEach((node) => {
+        node.textContent = t(node.getAttribute("data-i18n"));
+      });
+    }
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "class") node.className = v;
+        else if (k === "text") node.textContent = v;
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v);
+      }
+      for (const child of children) {
+        if (child === null || child === undefined) continue;
+        node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+      }
+      return node;
+    }
+
+    async function apiGet(path) {
+      const res = await fetch(path);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function apiPost(path, body) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Aegis-CSRF": CSRF_TOKEN,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function badgeClass(dec) {
+      if (!dec) return "";
+      if (dec === "allow" || dec.startsWith("allowed")) return "ok";
+      if (dec === "deny" || dec === "denied" || dec === "critical" || dec === "high") return "err";
+      return "warn";
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        document.querySelectorAll(".panel").forEach((p) => {
+          p.classList.toggle("active", p.id === "panel-" + target);
+        });
+      });
+    });
+
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      lang = lang === "ar" ? "en" : "ar";
+      localStorage.setItem("aegis_lang", lang);
+      applyLocaleAndTheme();
+      refreshAll();
+    });
+
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      theme = theme === "light" ? "dark" : "light";
+      localStorage.setItem("aegis_theme", theme);
+      applyLocaleAndTheme();
+    });
+
+    async function loadStatus() {
+      const data = await apiGet("/api/status");
+      const opsUp = Boolean(data.planes && data.planes.ops && data.planes.ops.running);
+      const devUp = Boolean(data.planes && data.planes.dev && data.planes.dev.running);
+
+      document.getElementById("ops-pill").querySelector(".status-dot").className = "status-dot " + (opsUp ? "on" : "off");
+      document.getElementById("dev-pill").querySelector(".status-dot").className = "status-dot " + (devUp ? "on" : "off");
+      document.getElementById("kpi-ops").textContent = opsUp ? t("up") : t("down");
+
+      const grid = document.getElementById("sites-grid");
+      grid.innerHTML = "";
+      for (const [key, s] of Object.entries(data.sites || {})) {
+        let lbl = t("closed");
+        let cls = "";
+        if (s.state === "ready") { lbl = t("ready"); cls = "ok"; }
+        else if (s.state === "needs_login") { lbl = t("needsLogin"); cls = "warn"; }
+        else if (s.state === "handoff") { lbl = t("handoff"); cls = "err"; }
+
+        grid.appendChild(
+          el("div", { class: "surface site-card" }, [
+            el("div", { class: "site-top" }, [
+              el("span", { class: "site-title", text: s.label || key }),
+              el("span", { class: "badge " + cls, text: lbl }),
+            ]),
+            el("div", { class: "site-meta mono" }, [el("bdi", { dir: "ltr", text: key })]),
+            el("div", { class: "site-meta", text: s.title || (s.open ? t("openTab") : t("notOpen")) }),
+          ])
+        );
+      }
+    }
+
+    async function loadPolicies() {
+      const pol = await apiGet("/api/policies");
+      const blockedWrap = document.getElementById("blocked-origins");
+      blockedWrap.innerHTML = "";
+      for (const origin of pol.blockedOrigins || []) {
+        blockedWrap.appendChild(el("span", { class: "badge err mono" }, [el("bdi", { dir: "ltr", text: origin })]));
+      }
+      const tbody = document.getElementById("rules-tbody");
+      tbody.innerHTML = "";
+      for (const rule of pol.originRules || []) {
+        const p = rule.permissions || {};
+        tbody.appendChild(
+          el("tr", {}, [
+            el("td", { class: "mono" }, [el("bdi", { dir: "ltr", text: rule.pattern })]),
+            el("td", {}, [el("span", { class: "badge", text: rule.plane || "any" })]),
+            ...["read", "fill_draft", "commit_action", "delete_or_security"].map((k) =>
+              el("td", {}, [el("span", { class: "badge " + badgeClass(p[k]), text: p[k] || "—" })])
+            ),
+          ])
+        );
+      }
+    }
+
+    async function loadSkills() {
+      const skills = await apiGet("/api/skills");
+      document.getElementById("kpi-skills").textContent = String(skills.length);
+      const grid = document.getElementById("skills-grid");
+      grid.innerHTML = "";
+      if (skills.length === 0) {
+        grid.appendChild(el("div", { class: "surface empty", text: t("noSkills") }));
+        return;
+      }
+      for (const s of skills) {
+        const varInputs = {};
+        const varsWrap = el("div", { class: "row", style: "margin-top:10px;" });
+        for (const v of s.variables || []) {
+          const inputId = `skill-${s.id}-var-${v}`;
+          const inp = el("input", {
+            id: inputId,
+            type: "text",
+            "aria-label": `${s.id} ${v}`,
+            placeholder: v === "url" ? "http://localhost:3000" : v,
+            class: v === "url" ? "mono" : "",
+          });
+          varInputs[v] = inp;
+          varsWrap.appendChild(el("div", { class: "field" }, [el("label", { for: inputId, text: v }), inp]));
+        }
+
+        const runBtn = el("button", {
+          class: "btn primary sm",
+          type: "button",
+          text: t("runSkill"),
+          onclick: async () => {
+            const vars = {};
+            for (const [k, inp] of Object.entries(varInputs)) vars[k] = inp.value.trim();
+            runBtn.disabled = true;
+            const outBox = document.getElementById("skill-run-box");
+            const outEl = document.getElementById("skill-run-output");
+            outBox.style.display = "block";
+            outEl.innerHTML = "";
+            outEl.appendChild(el("div", { text: t("running") }));
+            try {
+              const res = await apiPost("/api/skills/run", { id: s.id, vars });
+              outEl.innerHTML = "";
+              outEl.appendChild(el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+                el("span", { class: "badge " + (res.ok ? "ok" : "warn"), text: res.status || (res.ok ? "ok" : "stopped") }),
+                el("span", { class: "badge", text: "LLM calls: " + (res.llmCallsUsed ?? 0) }),
+                el("span", { class: "badge", text: "Healed: " + (res.healedSteps ?? 0) }),
+              ]));
+              outEl.appendChild(el("pre", { class: "code", text: JSON.stringify(res, null, 2) }));
+            } catch (err) {
+              outEl.innerHTML = "";
+              outEl.appendChild(el("span", { class: "badge err", text: err.message }));
+            } finally {
+              runBtn.disabled = false;
+              loadAudit();
+            }
+          },
+        });
+
+        grid.appendChild(
+          el("div", { class: "surface" }, [
+            el("div", { class: "site-top" }, [
+              el("strong", { text: s.name || s.id }),
+              el("span", { class: "badge " + (s.plane === "ops" ? "warn" : ""), text: s.plane }),
+            ]),
+            el("p", { style: "margin:4px 0 8px;font-size:12px;color:var(--muted);", text: s.description || "" }),
+            el("div", { class: "site-meta" }, [
+              el("bdi", { class: "mono", dir: "ltr", text: s.id }),
+              " · " + (s.stepsCount || 0) + " " + t("steps"),
+            ]),
+            (s.variables && s.variables.length > 0) ? varsWrap : null,
+            el("div", { style: "margin-top:12px;" }, [runBtn]),
+          ])
+        );
+      }
+    }
+
+    async function loadBugPacks() {
+      const packs = await apiGet("/api/bug-packs");
+      document.getElementById("kpi-bugs").textContent = String(packs.length);
+      const listEl = document.getElementById("bugpacks-list");
+      listEl.innerHTML = "";
+      listEl.className = "";
+      if (packs.length === 0) {
+        listEl.className = "empty";
+        listEl.textContent = t("noPacks");
+        return;
+      }
+      for (const p of packs) {
+        listEl.appendChild(
+          el("button", {
+            type: "button",
+            class: "pack-item",
+            onclick: () => openBugPack(p.id),
+          }, [
+            el("div", { class: "site-top" }, [
+              el("strong", { text: p.title || p.id, style: "font-size:13px;" }),
+              el("span", { class: "badge " + (p.issuesCount > 0 ? "warn" : "ok"), text: p.issuesCount + " " + t("issues") }),
+            ]),
+            el("div", { class: "site-meta mono" }, [el("bdi", { dir: "ltr", text: p.url || p.id })]),
+          ])
+        );
+      }
+    }
+
+    async function openBugPack(id) {
+      const detail = document.getElementById("bugpack-detail");
+      detail.className = "";
+      detail.textContent = t("loading");
+      const pack = await apiGet("/api/bug-packs/" + encodeURIComponent(id));
+      detail.innerHTML = "";
+      detail.appendChild(el("div", { style: "margin-bottom:10px;" }, [
+        el("strong", { text: pack.title || pack.url }),
+        el("div", { class: "site-meta mono" }, [el("bdi", { dir: "ltr", text: pack.url })]),
+      ]));
+
+      const perf = pack.performance || {};
+      detail.appendChild(el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" }, [
+        el("span", { class: "badge", text: "TTFB " + (perf.ttfbMs ?? "N/A") + "ms" }),
+        el("span", { class: "badge", text: "FCP " + (perf.fcpMs ?? "N/A") + "ms" }),
+        el("span", { class: "badge", text: "LCP " + (perf.lcpMs ?? "N/A") + "ms" }),
+        el("span", { class: "badge", text: "CLS " + (perf.cls ?? 0) }),
+      ]));
+
+      for (const issue of pack.issues || []) {
+        detail.appendChild(
+          el("div", { style: "padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;" }, [
+            el("span", { class: "badge " + badgeClass(issue.severity), text: issue.severity }),
+            " ",
+            el("span", { class: "badge", text: issue.category }),
+            " ",
+            el("span", { text: issue.title }),
+          ])
+        );
+      }
+
+      if (pack.screenshotUrls && pack.screenshotUrls.length > 0) {
+        const shots = el("div", { class: "shots-grid" });
+        for (const s of pack.screenshotUrls) {
+          shots.appendChild(el("div", { class: "shot" }, [
+            el("img", { src: s.url, alt: s.viewport + " screenshot" }),
+            el("div", { class: "cap", text: s.viewport + " (" + s.width + "×" + s.height + ")" }),
+          ]));
+        }
+        detail.appendChild(shots);
+      }
+    }
+
+    function renderAudit() {
+      const tbody = document.getElementById("audit-tbody");
+      tbody.innerHTML = "";
+      const filtered = allAudit.filter((e) => {
+        if (currentAuditFilter === "all") return true;
+        return String(e.decision || "").includes(currentAuditFilter) || String(e.action || "").includes(currentAuditFilter);
+      }).slice().reverse();
+
+      if (filtered.length === 0) {
+        tbody.appendChild(el("tr", {}, [el("td", { colspan: "6", class: "empty", text: t("noAudit") })]));
+        return;
+      }
+
+      for (const entry of filtered) {
+        const ts = entry.ts ? new Date(entry.ts).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US") : "—";
+        tbody.appendChild(
+          el("tr", {}, [
+            el("td", { class: "mono", style: "font-variant-numeric:tabular-nums;" }, [el("bdi", { dir: "ltr", text: ts })]),
+            el("td", {}, [el("span", { class: "badge", text: entry.plane || "—" })]),
+            el("td", { class: "mono" }, [el("bdi", { dir: "ltr", text: entry.host || "—" })]),
+            el("td", { class: "mono" }, [el("bdi", { dir: "ltr", text: entry.action || "—" })]),
+            el("td", {}, [el("span", { class: "badge " + badgeClass(entry.decision), text: entry.decision || "—" })]),
+            el("td", { style: "font-size:12px;color:var(--muted);max-width:240px;overflow-wrap:anywhere;", text: entry.target || entry.reason || "" }),
+          ])
+        );
+      }
+    }
+
+    async function loadAudit() {
+      allAudit = await apiGet("/api/audit?limit=100");
+      document.getElementById("kpi-audit").textContent = String(allAudit.length);
+      renderAudit();
+    }
+
+    document.querySelectorAll("#audit-filters .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        currentAuditFilter = chip.getAttribute("data-filter");
+        document.querySelectorAll("#audit-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
+        renderAudit();
+      });
+    });
+
+    document.getElementById("btn-check-policy").addEventListener("click", async () => {
+      const box = document.getElementById("policy-check-result");
+      box.style.display = "block";
+      try {
+        const res = await apiPost("/api/policy-check", {
+          target: document.getElementById("pol-target").value.trim(),
+          action: document.getElementById("pol-action").value,
+          plane: document.getElementById("pol-plane").value,
+        });
+        box.innerHTML = "";
+        box.appendChild(el("span", { class: "badge " + badgeClass(res.decision), text: res.decision }));
+        box.appendChild(el("div", { style: "margin-top:6px;", text: res.reason || "" }));
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(el("span", { class: "badge err", text: err.message }));
+      }
+    });
+
+    document.getElementById("btn-issue-approval").addEventListener("click", async () => {
+      const box = document.getElementById("approval-result");
+      box.style.display = "block";
+      try {
+        const res = await apiPost("/api/approve", {
+          urlOrHost: document.getElementById("apr-target").value.trim(),
+          action: document.getElementById("apr-action").value,
+          target: document.getElementById("apr-selector").value.trim(),
+          plane: "ops",
+        });
+        box.innerHTML = "";
+        box.appendChild(el("div", { text: t("issuedMsg") }));
+        const copyBtn = el("button", {
+          type: "button",
+          class: "btn sm",
+          text: t("copy"),
+          onclick: async () => {
+            try {
+              await navigator.clipboard.writeText(res.token);
+              copyBtn.textContent = t("copied");
+              setTimeout(() => { copyBtn.textContent = t("copy"); }, 1500);
+            } catch {}
+          },
+        });
+        box.appendChild(
+          el("div", { class: "token-row" }, [
+            el("div", { class: "token-code", text: res.token }),
+            copyBtn,
+          ])
+        );
+        loadAudit();
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(el("span", { class: "badge err", text: err.message }));
+      }
+    });
+
+    document.getElementById("btn-run-bugpack").addEventListener("click", async () => {
+      const url = document.getElementById("bp-url").value.trim();
+      const box = document.getElementById("bugpack-run-status");
+      const btn = document.getElementById("btn-run-bugpack");
+      if (!url) return;
+      box.style.display = "block";
+      box.textContent = t("running");
+      btn.disabled = true;
+      try {
+        const res = await apiPost("/api/bug-packs/run", { url });
+        box.innerHTML = "";
+        box.appendChild(el("span", { class: "badge ok", text: res.issuesCount + " " + t("issues") }));
+        await loadBugPacks();
+        await loadAudit();
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(el("span", { class: "badge err", text: err.message }));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-refresh-audit").addEventListener("click", loadAudit);
+    document.getElementById("refresh-all").addEventListener("click", refreshAll);
+
+    async function refreshAll() {
+      await Promise.allSettled([loadStatus(), loadPolicies(), loadSkills(), loadBugPacks(), loadAudit()]);
+    }
+
+    applyLocaleAndTheme();
+    refreshAll();
+  </script>
+</body>
+</html>

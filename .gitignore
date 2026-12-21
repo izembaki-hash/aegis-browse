@@ -1,0 +1,9 @@
+node_modules/
+browser-profile/
+dev-profile/
+screenshots/
+bug-packs/
+logs/
+*.log
+.env
+*.cookies*

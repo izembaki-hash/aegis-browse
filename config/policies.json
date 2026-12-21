@@ -1,0 +1,148 @@
+{
+  "version": "1.0",
+  "planes": {
+    "ops": {
+      "cdpUrl": "http://127.0.0.1:9222",
+      "debugPort": 9222,
+      "profileDir": "browser-profile",
+      "defaultPermissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "screenshot": "allow",
+        "fill_draft": "allow",
+        "navigate_external": "require_human_approval",
+        "commit_action": "require_human_approval",
+        "upload_files": "require_human_approval",
+        "delete_or_security": "deny",
+        "dev_audit": "allow"
+      }
+    },
+    "dev": {
+      "cdpUrl": "http://127.0.0.1:9223",
+      "debugPort": 9223,
+      "profileDir": "dev-profile",
+      "defaultPermissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "screenshot": "allow",
+        "fill_draft": "allow",
+        "navigate_external": "allow",
+        "commit_action": "allow",
+        "upload_files": "allow",
+        "delete_or_security": "require_human_approval",
+        "dev_audit": "allow"
+      }
+    }
+  },
+  "blockedOrigins": [
+    "*.bank.*",
+    "*.banking.*",
+    "paypal.com",
+    "*.paypal.com",
+    "stripe.com",
+    "*.stripe.com",
+    "myaccount.google.com",
+    "security.google.com",
+    "accountscenter.facebook.com",
+    "accountscenter.instagram.com"
+  ],
+  "originRules": [
+    {
+      "pattern": "mail.google.com",
+      "plane": "ops",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "require_human_approval",
+        "delete_or_security": "deny",
+        "upload_files": "require_human_approval"
+      }
+    },
+    {
+      "pattern": "web.whatsapp.com",
+      "plane": "ops",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "require_human_approval",
+        "delete_or_security": "deny",
+        "upload_files": "require_human_approval"
+      }
+    },
+    {
+      "pattern": "business.facebook.com",
+      "plane": "ops",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "require_human_approval",
+        "delete_or_security": "deny",
+        "upload_files": "require_human_approval"
+      }
+    },
+    {
+      "pattern": "*.facebook.com",
+      "plane": "ops",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "require_human_approval",
+        "delete_or_security": "deny",
+        "upload_files": "require_human_approval"
+      }
+    },
+    {
+      "pattern": "studio.youtube.com",
+      "plane": "ops",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "require_human_approval",
+        "delete_or_security": "deny",
+        "upload_files": "require_human_approval"
+      }
+    },
+    {
+      "pattern": "*.youtube.com",
+      "plane": "ops",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "require_human_approval",
+        "delete_or_security": "deny"
+      }
+    },
+    {
+      "pattern": "localhost",
+      "plane": "dev",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "allow",
+        "upload_files": "allow",
+        "delete_or_security": "allow",
+        "dev_audit": "allow"
+      }
+    },
+    {
+      "pattern": "127.0.0.1",
+      "plane": "dev",
+      "permissions": {
+        "read": "allow",
+        "snapshot": "allow",
+        "fill_draft": "allow",
+        "commit_action": "allow",
+        "upload_files": "allow",
+        "delete_or_security": "allow",
+        "dev_audit": "allow"
+      }
+    }
+  ]
+}
