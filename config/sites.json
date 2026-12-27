@@ -1,6 +1,6 @@
 {
-  "cdpUrl": "http://127.0.0.1:9222",
-  "debugPort": 9222,
+  "cdpUrl": "http://127.0.0.1:9242",
+  "debugPort": 9242,
   "profileDir": "browser-profile",
   "sites": {
     "gmail": {

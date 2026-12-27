@@ -4,6 +4,8 @@ dev-profile/
 screenshots/
 bug-packs/
 logs/
+__pycache__/
+*.pyc
 *.log
 .env
 *.cookies*

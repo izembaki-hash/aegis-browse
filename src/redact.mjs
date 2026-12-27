@@ -13,8 +13,9 @@ const TOKEN_PATTERNS = [
   [/\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}/g, "[REDACTED_KEY]"],
   // GitHub tokens
   [/\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{16,}/g, "[REDACTED_GH_TOKEN]"],
-  // Google API keys
+  // Google API keys (legacy AIza... and newer AQ.... keys)
   [/\bAIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_GOOGLE_KEY]"],
+  [/\bAQ\.[0-9A-Za-z_-]{20,}/g, "[REDACTED_GOOGLE_KEY]"],
   // Slack tokens
   [/\bxox[baprs]-[0-9A-Za-z-]{16,}/g, "[REDACTED_SLACK_TOKEN]"],
   // Cookie & generic secret key=value assignments inline strings

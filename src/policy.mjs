@@ -13,9 +13,23 @@ const DESTRUCTIVE_RE =
   /(delete|remove|trash|deactivate|terminate|revoke|disable 2fa|password|change email|billing|payment|checkout|transfer|حذف|إزالة|تعطيل|كلمة المرور|الدفع|تحويل|شراء|إلغاء الحساب)/i;
 const COMMIT_RE =
   /(send|post|publish|submit|reply|tweet|share|comment|upload|confirm|إرسال|ارسل|نشر|انشر|رد|تعليق|رفع|تأكيد|مشاركة)/i;
+// Strict allowlist for clearly read-only UI navigation inside authenticated ops tabs.
+// Anything unknown MUST still fall through to commit_action (fail-closed).
+const SAFE_NAV_RE =
+  /^(الكل|غير مقروء|المفضلة|المجموعات|all|unread|favorites|groups|inbox|البريد الوارد|التالي|السابق|next|previous|close|إغلاق|اغلاق|load more|عرض المزيد)$/i;
+const SAFE_NAV_SELECTOR_RE =
+  /^#(?:pane-side|main)\s+\[data-testid="cell-frame-container"\]|^#label_item_\d+$/i;
+
+let policiesCache = { mtimeMs: -1, data: null };
 
 export function loadPolicies() {
-  return JSON.parse(fs.readFileSync(POLICIES_PATH, "utf8"));
+  const stat = fs.statSync(POLICIES_PATH);
+  if (policiesCache.data && policiesCache.mtimeMs === stat.mtimeMs) {
+    return policiesCache.data;
+  }
+  const data = JSON.parse(fs.readFileSync(POLICIES_PATH, "utf8"));
+  policiesCache = { mtimeMs: stat.mtimeMs, data };
+  return data;
 }
 
 function normalizeHost(urlOrHost) {
@@ -47,10 +61,15 @@ export function matchHostPattern(host, pattern) {
 }
 
 export function classifyClickAction(selector = "", label = "") {
-  const combined = `${selector} ${label}`;
+  const trimmedLabel = String(label || "").trim();
+  const trimmedSel = String(selector || "").trim();
+  const combined = `${trimmedSel} ${trimmedLabel}`;
   if (DESTRUCTIVE_RE.test(combined)) return "delete_or_security";
   if (COMMIT_RE.test(combined)) return "commit_action";
-  return "commit_action"; // Conservative default for clicks in ops plane
+  if (SAFE_NAV_RE.test(trimmedLabel) || SAFE_NAV_SELECTOR_RE.test(trimmedSel)) {
+    return "ui_navigate";
+  }
+  return "commit_action"; // Fail-closed default for unknown clicks in ops plane
 }
 
 export function evaluatePolicy({

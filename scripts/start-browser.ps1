@@ -16,13 +16,17 @@ $Port = [int]$PlaneCfg.debugPort
 $ProfileDir = Join-Path $ProjectRoot $PlaneCfg.profileDir
 New-Item -ItemType Directory -Force -Path $ProfileDir | Out-Null
 
-# Check if the dedicated browser for this plane is already listening
-try {
-    $null = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/json/version" -TimeoutSec 2
-    Write-Host "[OK] [$Plane] Browser is already running on http://127.0.0.1:$Port" -ForegroundColor Green
-    exit 0
-} catch {
-    # Not running yet; continue to launch
+# Check if the dedicated browser for this plane is already listening (IPv4 or IPv6 loopback)
+foreach ($endpoint in @("http://127.0.0.1:$Port", "http://[::1]:$Port")) {
+    try {
+        $ver = Invoke-RestMethod -Uri "$endpoint/json/version" -TimeoutSec 2
+        if ($ver -and $ver.Browser) {
+            Write-Host "[OK] [$Plane] Browser is already running on $endpoint ($($ver.Browser))" -ForegroundColor Green
+            exit 0
+        }
+    } catch {
+        # Not listening on this address
+    }
 }
 
 $BrowserCandidates = @(
@@ -60,7 +64,8 @@ $ArgsList = @(
     "--remote-debugging-address=127.0.0.1",
     "--remote-debugging-port=$Port",
     "--no-first-run",
-    "--no-default-browser-check"
+    "--no-default-browser-check",
+    "--disable-session-crashed-bubble"
 )
 
 if ($Plane -eq "ops" -and -not $IsFirstRun -and -not $OnlySite) {

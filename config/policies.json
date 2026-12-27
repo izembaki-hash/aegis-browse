@@ -2,13 +2,14 @@
   "version": "1.0",
   "planes": {
     "ops": {
-      "cdpUrl": "http://127.0.0.1:9222",
-      "debugPort": 9222,
+      "cdpUrl": "http://127.0.0.1:9242",
+      "debugPort": 9242,
       "profileDir": "browser-profile",
       "defaultPermissions": {
         "read": "allow",
         "snapshot": "allow",
         "screenshot": "allow",
+        "ui_navigate": "allow",
         "fill_draft": "allow",
         "navigate_external": "require_human_approval",
         "commit_action": "require_human_approval",
@@ -25,6 +26,7 @@
         "read": "allow",
         "snapshot": "allow",
         "screenshot": "allow",
+        "ui_navigate": "allow",
         "fill_draft": "allow",
         "navigate_external": "allow",
         "commit_action": "allow",

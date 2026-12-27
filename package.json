@@ -1,7 +1,7 @@
 {
   "name": "aegis-browse",
-  "version": "1.0.0",
-  "description": "Local-first AI browser runtime with an out-of-LLM Capability Broker, anti-injection semantic snapshots, Zero-LLM self-healing replay, Arabic/RTL Bug Pack Dev Lab, and pixel Visual Diff.",
+  "version": "1.1.0",
+  "description": "Local-first AI browser runtime with an out-of-LLM Capability Broker, anti-injection semantic snapshots, Zero-LLM self-healing replay, Arabic/RTL Bug Pack Dev Lab, Darija voice transcription, and pixel Visual Diff.",
   "main": "src/hub.mjs",
   "bin": {
     "aegis-browse": "src/cli.mjs",
@@ -16,6 +16,7 @@
     "skills/",
     "scripts/",
     "Start-Browser.bat",
+    "Stop-Browser.bat",
     "Start-Dev-Browser.bat",
     "Start-Dashboard.bat",
     "README.md",
@@ -32,7 +33,7 @@
     "status": "node src/cli.mjs status",
     "summary": "node src/cli.mjs summary",
     "audit": "node src/cli.mjs audit",
-    "test": "node tests/verify-all.mjs && node tests/verify-phase3.mjs && node tests/verify-phase4.mjs",
+    "test": "node tests/verify-all.mjs && node tests/verify-phase3.mjs && node tests/verify-phase4.mjs && node tests/verify-v2.mjs",
     "mcp": "node src/mcp-server.mjs"
   },
   "keywords": [

@@ -54,10 +54,39 @@ export async function isCdpAlive(cdpUrl, timeoutMs = 1500) {
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return null;
-    return await res.json();
+    const data = await res.json().catch(() => null);
+    if (!data || !data.Browser) return null;
+    return data;
   } catch {
     return null;
   }
+}
+
+/**
+ * Probe both IPv4 (127.0.0.1) and IPv6 ([::1]) loopback endpoints for the given CDP URL.
+ * Handles cases where another app occupies 127.0.0.1:<port> (returning 404) while Chrome
+ * binds to [::1]:<port> on Windows.
+ */
+export async function resolveCdpEndpoint(cdpUrl, timeoutMs = 1500) {
+  const candidates = [cdpUrl];
+  try {
+    const u = new URL(cdpUrl);
+    if (u.hostname === "127.0.0.1") {
+      candidates.push(`${u.protocol}//[::1]:${u.port}`);
+    } else if (u.hostname === "[::1]" || u.hostname === "::1") {
+      candidates.push(`${u.protocol}//127.0.0.1:${u.port}`);
+    }
+  } catch {
+    // keep original candidate only
+  }
+
+  for (const candidate of candidates) {
+    const version = await isCdpAlive(candidate, timeoutMs);
+    if (version) {
+      return { cdpUrl: candidate, version };
+    }
+  }
+  return null;
 }
 
 /**
@@ -72,9 +101,15 @@ export async function launchBrowserPlane({
   waitMs = 15000,
 } = {}) {
   const cdpUrl = `http://127.0.0.1:${debugPort}`;
-  const existing = await isCdpAlive(cdpUrl, 1200);
+  const existing = await resolveCdpEndpoint(cdpUrl, 1200);
   if (existing) {
-    return { started: false, alreadyRunning: true, plane, cdpUrl, browser: existing.Browser };
+    return {
+      started: false,
+      alreadyRunning: true,
+      plane,
+      cdpUrl: existing.cdpUrl,
+      browser: existing.version.Browser,
+    };
   }
 
   const exe = findSystemBrowserExe();
@@ -96,6 +131,7 @@ export async function launchBrowserPlane({
     `--remote-debugging-port=${debugPort}`,
     "--no-first-run",
     "--no-default-browser-check",
+    "--disable-session-crashed-bubble",
   ];
 
   if (plane === "ops" && !isFirstRun) {
@@ -117,15 +153,15 @@ export async function launchBrowserPlane({
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 400));
-    const version = await isCdpAlive(cdpUrl, 1200);
-    if (version) {
+    const found = await resolveCdpEndpoint(cdpUrl, 1200);
+    if (found) {
       return {
         started: true,
         alreadyRunning: false,
         plane,
-        cdpUrl,
+        cdpUrl: found.cdpUrl,
         profileDir: resolvedProfile,
-        browser: version.Browser,
+        browser: found.version.Browser,
       };
     }
   }
